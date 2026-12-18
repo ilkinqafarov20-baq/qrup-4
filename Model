@@ -1,21 +1,12 @@
 def model_qur(tip):
-    d = temiz[temiz["mehsul_tipi"] == tip].copy()
+    d = temiz[temiz["mehsul_tipi"] == tip]
     y = d["illik_faiz"]
-    baza = [y.mean()] * len(y)
-    X1 = d[["muddet_ay"]]
-    m1 = LinearRegression().fit(X1, y)
-    X2 = pd.get_dummies(d[["muddet_ay", "bank"]], columns=["bank"], drop_first=True, dtype=int)
-    m2 = LinearRegression().fit(X2, y)
-    return {
-        "mehsul": tip,
-        "setir_sayi": len(d),
-        "12_ay_elave_muddet_tesiri_bend": float(m1.coef_[0] * 12),
-        "MAE_baza": mean_absolute_error(y, baza),
-        "MAE_yalniz_muddet": mean_absolute_error(y, m1.predict(X1)),
-        "MAE_muddet_ve_bank": mean_absolute_error(y, m2.predict(X2)),
-        "R2_yalniz_muddet": r2_score(y, m1.predict(X1)),
-        "R2_muddet_ve_bank": r2_score(y, m2.predict(X2)),
-    }
+    X = [d[["muddet_ay"]], pd.get_dummies(d[["muddet_ay", "bank"]], columns=["bank"], drop_first=True, dtype=int)]
+    m = [LinearRegression().fit(x, y) for x in X]
+    p = [k.predict(x) for k, x in zip(m, X)]
+    return {"mehsul": tip, "setir_sayi": len(d), "12_ay_elave_muddet_tesiri_bend": float(m[0].coef_[0] * 12),
+            "MAE_baza": mae(y, [y.mean()] * len(y)), "MAE_yalniz_muddet": mae(y, p[0]), "MAE_muddet_ve_bank": mae(y, p[1]),
+            "R2_yalniz_muddet": r2(y, p[0]), "R2_muddet_ve_bank": r2(y, p[1])}
 
 model_netice = pd.DataFrame([model_qur("Kredit"), model_qur("Əmanət")]).set_index("mehsul")
 print("\nModel nəticələri:\n", model_netice.round(3))
